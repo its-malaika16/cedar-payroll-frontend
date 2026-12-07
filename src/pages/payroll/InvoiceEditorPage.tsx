@@ -70,6 +70,13 @@ function formatFieldDate(value: string) {
   })
 }
 
+function decimalTypingValue(raw: string) {
+  const cleaned = raw.replace(/[^\d.]/g, '')
+  const [whole, ...rest] = cleaned.split('.')
+  if (rest.length === 0) return whole
+  return `${whole}.${rest.join('')}`
+}
+
 function InvoiceInput({
   icon,
   className = '',
@@ -143,6 +150,7 @@ export function InvoiceEditorPage() {
   const [sourceTouched, setSourceTouched] = useState(false)
   const [periodLabel, setPeriodLabel] = useState('')
   const [lines, setLines] = useState<InvoiceLine[]>([])
+  const [numberDrafts, setNumberDrafts] = useState<Record<string, string>>({})
   const [bank, setBank] = useState({
     bank_sort_code: '',
     bank_account_number: '',
@@ -348,6 +356,51 @@ export function InvoiceEditorPage() {
         return withLineTotals({ ...line, ...patch }, invoiceType)
       }),
     )
+  }
+
+  function shownNumber(lineKey: string, field: string, numeric: number, blankWhenZero: boolean) {
+    const key = `${lineKey}:${field}`
+    if (Object.prototype.hasOwnProperty.call(numberDrafts, key)) return numberDrafts[key]
+    if (blankWhenZero && numeric === 0) return ''
+    return String(numeric)
+  }
+
+  function changeNumber(
+    lineKey: string,
+    field: string,
+    raw: string,
+    apply: (amount: number) => Partial<InvoiceLine>,
+    emptyValue: number,
+  ) {
+    const key = `${lineKey}:${field}`
+    const next = decimalTypingValue(raw)
+    if (next === '') {
+      setNumberDrafts((current) => {
+        if (!(key in current)) return current
+        const copy = { ...current }
+        delete copy[key]
+        return copy
+      })
+      updateLine(lineKey, apply(emptyValue))
+      return
+    }
+    setNumberDrafts((current) => ({ ...current, [key]: next }))
+    if (next === '.') {
+      updateLine(lineKey, apply(emptyValue))
+      return
+    }
+    const amount = Number(next)
+    if (Number.isFinite(amount)) updateLine(lineKey, apply(amount))
+  }
+
+  function blurNumber(lineKey: string, field: string) {
+    const key = `${lineKey}:${field}`
+    setNumberDrafts((current) => {
+      if (!(key in current)) return current
+      const copy = { ...current }
+      delete copy[key]
+      return copy
+    })
   }
 
   function payload() {
@@ -704,48 +757,71 @@ export function InvoiceEditorPage() {
                         <InvoiceInput
                           className="text-right"
                           inputMode="decimal"
-                          value={line.employer_pension === 0 ? '' : String(line.employer_pension)}
+                          value={shownNumber(line.key, 'employer_pension', line.employer_pension, true)}
                           placeholder="0.00"
                           disabled={locked}
-                          onChange={(e) => updateLine(line.key, { employer_pension: Number(e.target.value) || 0 })}
+                          onChange={(e) =>
+                            changeNumber(
+                              line.key,
+                              'employer_pension',
+                              e.target.value,
+                              (amount) => ({ employer_pension: amount }),
+                              0,
+                            )
+                          }
+                          onBlur={() => blurNumber(line.key, 'employer_pension')}
                         />
                         <InvoiceInput
                           className="text-right"
                           inputMode="decimal"
-                          value={line.employer_nic === 0 ? '' : String(line.employer_nic)}
+                          value={shownNumber(line.key, 'employer_nic', line.employer_nic, true)}
                           placeholder="0.00"
                           disabled={locked}
-                          onChange={(e) => updateLine(line.key, { employer_nic: Number(e.target.value) || 0 })}
+                          onChange={(e) =>
+                            changeNumber(
+                              line.key,
+                              'employer_nic',
+                              e.target.value,
+                              (amount) => ({ employer_nic: amount }),
+                              0,
+                            )
+                          }
+                          onBlur={() => blurNumber(line.key, 'employer_nic')}
                         />
                       </>
                     ) : (
                       <InvoiceInput
                         className="text-right"
                         inputMode="decimal"
-                        value={line.amount === 0 ? '' : String(line.amount)}
+                        value={shownNumber(line.key, 'amount', line.amount, true)}
                         placeholder="0.00"
                         disabled={locked}
                         onChange={(e) =>
-                          updateLine(line.key, {
-                            pay_amount: Number(e.target.value) || 0,
-                            taxable_additions: 0,
-                            net_pay_additions: 0,
-                            amount: Number(e.target.value) || 0,
-                          })
+                          changeNumber(
+                            line.key,
+                            'amount',
+                            e.target.value,
+                            (amount) => ({
+                              pay_amount: amount,
+                              taxable_additions: 0,
+                              net_pay_additions: 0,
+                              amount,
+                            }),
+                            0,
+                          )
                         }
+                        onBlur={() => blurNumber(line.key, 'amount')}
                       />
                     )}
                     <InvoiceInput
                       className="text-center"
                       inputMode="decimal"
-                      value={line.tax_rate === 0 ? '0' : String(line.tax_rate)}
+                      value={shownNumber(line.key, 'tax_rate', line.tax_rate, false)}
                       disabled={locked}
-                      onChange={(e) => {
-                        const raw = e.target.value.replace(/%/g, '').trim()
-                        updateLine(line.key, {
-                          tax_rate: raw === '' ? 20 : Number(raw),
-                        })
-                      }}
+                      onChange={(e) =>
+                        changeNumber(line.key, 'tax_rate', e.target.value, (amount) => ({ tax_rate: amount }), 0)
+                      }
+                      onBlur={() => blurNumber(line.key, 'tax_rate')}
                     />
                     <InvoiceInput className="text-right" value={line.tax_amount.toFixed(2)} readOnly />
                     <InvoiceInput className="text-right" value={line.total_amount.toFixed(2)} readOnly />
