@@ -125,9 +125,7 @@ function SidebarLink({ item, unread = 0 }: { item: NavItem; unread?: number }) {
       end={item.end}
       className={({ isActive }) => {
         const active = item.isActive ? item.isActive(location.pathname) : isActive
-        return `relative flex h-[47px] items-center gap-3 rounded-[9px] px-3 text-sm font-semibold text-white transition ${
-          active ? 'bg-navy-mid' : 'hover:bg-white/5'
-        }`
+        return `app-sidebar-link ${active ? 'bg-navy-mid' : 'hover:bg-white/5'}`
       }}
     >
       {({ isActive }) => {
@@ -142,7 +140,7 @@ function SidebarLink({ item, unread = 0 }: { item: NavItem; unread?: number }) {
             ) : (
               <BrandIcon src={item.icon!} alt="" className="size-[22px]" tone="navy" />
             )}
-            {item.label}
+            <span className="truncate">{item.label}</span>
             {item.to === '/notifications' && unread > 0 ? (
               <span
                 className={`ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
@@ -305,9 +303,9 @@ export function AppLayout() {
   return (
     <ResponsiveShell
       sidebar={
-        <>
-          <div className="shrink-0 px-5 pb-4 pt-1 lg:px-[26px] lg:pt-[43px] lg:pb-8">
-            <span className="block h-[43px] w-[126px] overflow-hidden">
+        <div className="app-sidebar">
+          <div className="app-sidebar-logo">
+            <span>
               <img
                 src={sidebarLogo}
                 alt="Cedar Payroll"
@@ -317,24 +315,24 @@ export function AppLayout() {
               />
             </span>
           </div>
-          <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-1.5">
+          <nav className="app-sidebar-nav">
             {items.map((item) => (
               <SidebarLink key={item.to} item={item} />
             ))}
           </nav>
-          <div className="mt-auto shrink-0 px-1.5 pb-3">
-            <div className="mb-3 space-y-1">
+          <div className="app-sidebar-foot">
+            <div className="app-sidebar-foot-links">
               {footerItems.map((item) => (
                 <SidebarLink key={item.to} item={item} unread={unread} />
               ))}
             </div>
-            <div className="relative mx-1.5 border-t border-white/20 pt-3">
+            <div className="relative mx-1.5 border-t border-white/20 pt-2">
               <button
                 type="button"
-                className="flex h-[60px] w-full items-center gap-2 rounded-[15px] px-2 text-left"
+                className="app-sidebar-user"
                 onClick={() => setMenuOpen((open) => !open)}
               >
-                <span className="flex size-[46px] items-center justify-center rounded-full bg-[#9b9a9a] text-base font-semibold text-white">
+                <span className="app-sidebar-avatar">
                   {initials(auth.user?.first_name, auth.user?.last_name)}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -344,7 +342,7 @@ export function AppLayout() {
                 <span className="text-[10px] text-white/80">▾</span>
               </button>
               {menuOpen ? (
-                <div className="absolute right-0 bottom-[70px] left-0 rounded-[12px] bg-white p-2 text-navy shadow-lg">
+                <div className="absolute right-0 bottom-full left-0 mb-2 rounded-[12px] bg-white p-2 text-navy shadow-lg">
                   <button
                     type="button"
                     className="w-full rounded-[8px] px-2 py-2 text-left text-sm font-semibold text-brand hover:bg-cream"
@@ -359,7 +357,7 @@ export function AppLayout() {
               ) : null}
             </div>
           </div>
-        </>
+        </div>
       }
       headerLeft={
         <CompanySwitcher

@@ -392,7 +392,7 @@ export function ShiftsPage() {
   const needsRepublish = Boolean(rotaStatus?.dirty)
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="pb-8">
       <PageHeader
         title="Rota"
         subtitle="Assign shifts, then publish so the team can see their rota."
@@ -444,7 +444,7 @@ export function ShiftsPage() {
         </div>
       ) : null}
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="app-stat-grid mb-5">
         <StatCard icon={<User size={18} />} label="Employees Scheduled" value={String(stats.scheduled)} period={periodLabel} />
         <StatCard
           icon={<Clock3 size={18} />}
@@ -456,7 +456,7 @@ export function ShiftsPage() {
         <StatCard icon={<LogOut size={18} />} label="On Leave" value={String(stats.leaveCount)} period={periodLabel} />
       </div>
 
-      <div className="mb-3 flex flex-wrap items-center gap-3">
+      <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
         <div className="inline-flex rounded-[10px] border border-[#d9d9d9] bg-white p-1 text-sm font-semibold">
           <button
             type="button"
@@ -492,7 +492,7 @@ export function ShiftsPage() {
           >
             <ChevronLeft size={16} />
           </button>
-          <span className="min-w-[160px] px-2 text-center text-[11px] font-semibold">{rangeLabel}</span>
+          <span className="min-w-0 px-1 text-center text-[11px] font-semibold sm:min-w-[10rem] sm:px-2">{rangeLabel}</span>
           <button
             type="button"
             className="flex size-8 items-center justify-center rounded-[6px] hover:bg-cream"
@@ -506,7 +506,7 @@ export function ShiftsPage() {
             <ChevronRight size={16} />
           </button>
         </div>
-        <div className="ml-auto">
+        <div className="lg:ml-auto">
           <Button variant="secondary" onClick={() => void publish()}>
             <Send size={16} />
             Publish Rota
@@ -514,7 +514,7 @@ export function ShiftsPage() {
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto rounded-[16px] border border-[#e4e2dd] bg-white">
+      <div className="min-w-0 overflow-x-auto rounded-[16px] border border-[#e4e2dd] bg-white">
         {loading ? (
           <Loading />
         ) : view === 'week' ? (

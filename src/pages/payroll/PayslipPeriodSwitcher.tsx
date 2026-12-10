@@ -94,7 +94,7 @@ function PeriodMenu({
   const selected = options.find((item) => item.key === value)
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative max-w-full min-w-0" ref={ref}>
       <button
         type="button"
         className={`${periodBtn} ${triggerClass ?? ''}`}
@@ -175,7 +175,7 @@ export function PayslipPeriodSwitcher({
   )
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex w-full flex-wrap items-center gap-2">
       <button
         type="button"
         className={periodBtn}
@@ -190,7 +190,7 @@ export function PayslipPeriodSwitcher({
         options={scheduleOptions}
         onChange={onScheduleChange}
         disabled={disabled}
-        triggerClass="min-w-[150px] max-w-[220px]"
+        triggerClass="w-full min-w-[8rem] max-w-[14rem]"
         panelClass="w-[240px]"
       />
       <PeriodMenu
@@ -199,7 +199,7 @@ export function PayslipPeriodSwitcher({
         onChange={onPeriodChange}
         disabled={disabled}
         leading={<CalendarDays size={16} className="shrink-0" />}
-        triggerClass="min-w-[280px] max-w-[420px]"
+        triggerClass="w-full min-w-[10rem] max-w-[22rem]"
         panelClass="w-[380px]"
       />
       <button

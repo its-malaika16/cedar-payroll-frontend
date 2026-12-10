@@ -223,6 +223,23 @@ export function inferPayDateRule(periodEnd: Date, payDate: Date): PayDateRule {
     if (sameDay(payDate, onOrBeforeWeekday(periodEnd, day.id))) {
       return { key: `${slug}_on_or_before`, count: 1, weekday: day.id }
     }
+  }
+
+  // "Friday after the period end" is the next Friday, including when the end
+  // itself is a Friday. Check that before "on or after" and before a fixed
+  // day of the month, or a Friday end is stored as the 27th and later months drift.
+  for (const day of WEEKDAYS) {
+    const slug = day.name.toLowerCase()
+    if (sameDay(payDate, nthWeekdayAfter(periodEnd, day.id, 1))) {
+      return { key: `${slug}s_after`, count: 1, weekday: day.id }
+    }
+    if (sameDay(payDate, nthWeekdayBefore(periodEnd, day.id, 1))) {
+      return { key: `${slug}s_before`, count: 1, weekday: day.id }
+    }
+  }
+
+  for (const day of WEEKDAYS) {
+    const slug = day.name.toLowerCase()
     if (sameDay(payDate, onOrAfterWeekday(periodEnd, day.id))) {
       return { key: `${slug}_on_or_after`, count: 1, weekday: day.id }
     }
@@ -480,13 +497,18 @@ export function inferPeriodEndRule(date: Date): string {
   if (day === 1) return 'first_day'
   if (day === last) return 'last_day'
 
+  // A saved schedule only stores the first end date. The 20th is often also
+  // the third Friday (or similar), and treating it as that weekday makes every
+  // later month end on a different day. Keep a numbered day as that day.
+  // The last weekday is still recognised when the date is in the final week.
   const slug = WEEKDAYS.find((item) => item.id === date.getDay())?.name.toLowerCase()
-  if (slug) {
+  if (slug && last - day < 7) {
     const matches = daysOfMonth(year, month).filter((item) => item.getDay() === date.getDay())
     const index = matches.findIndex((item) => item.getDate() === day)
     if (index === matches.length - 1) return `${slug}_last`
-    if (index >= 0 && index < 4) return `${slug}_${index + 1}`
   }
+
+  if (day >= 1 && day <= 28) return `dom_${day}`
 
   if (isWeekdayDate(date)) {
     const weekdays = weekdaysOfMonth(year, month)

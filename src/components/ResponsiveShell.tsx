@@ -38,7 +38,7 @@ export function ResponsiveShell({
   }, [open])
 
   return (
-    <div className="min-h-screen bg-cream lg:grid lg:h-screen lg:grid-cols-[228px_minmax(0,1fr)] lg:overflow-hidden">
+    <div className="min-h-dvh bg-cream lg:grid lg:h-dvh lg:grid-cols-[228px_minmax(0,1fr)] lg:overflow-hidden">
       {open ? (
         <button
           type="button"
@@ -49,7 +49,7 @@ export function ResponsiveShell({
       ) : null}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-[min(228px,86vw)] flex-col bg-navy text-white transition-transform duration-200 print:hidden lg:static lg:z-auto lg:h-screen lg:w-auto lg:min-h-0 lg:translate-x-0 lg:overflow-hidden ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-[min(228px,86vw)] flex-col overflow-hidden bg-navy text-white transition-transform duration-200 print:hidden lg:static lg:z-auto lg:h-dvh lg:w-auto lg:min-h-0 lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -67,7 +67,7 @@ export function ResponsiveShell({
         {sidebar}
       </aside>
 
-      <div className="flex min-h-screen min-w-0 flex-col lg:min-h-0 lg:overflow-hidden">
+      <div className="flex min-h-dvh min-w-0 flex-col lg:h-dvh lg:max-h-dvh lg:min-h-0 lg:overflow-hidden">
         <header
           className={`flex min-h-16 flex-wrap items-center gap-3 px-4 py-3 print:hidden sm:px-6 lg:px-8 xl:px-10 ${headerClassName ?? 'bg-white'}`}
         >
@@ -84,7 +84,7 @@ export function ResponsiveShell({
             {headerRight}
           </div>
         </header>
-        <main className="app-main flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-6 xl:px-10">
+        <main className="app-main flex min-h-0 w-full flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-3 sm:px-5 sm:py-4 lg:px-6 lg:py-4 xl:px-8">
           {children}
         </main>
         {footer}

@@ -40,13 +40,13 @@ export function StatCard({
   value: string
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-[16px] border border-[#e4e2dd] bg-white px-5 py-5">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#eef2f6] text-navy">
+    <div className="flex items-center gap-3 rounded-[14px] border border-[#e4e2dd] bg-white px-3 py-3 sm:px-4">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#eef2f6] text-navy">
         {icon}
       </span>
       <div className="min-w-0">
-        <p className="text-xs font-semibold text-muted">{label}</p>
-        <p className="mt-0.5 text-lg font-semibold leading-tight text-navy">{value}</p>
+        <p className="text-[clamp(11px,0.2vw+10px,12px)] font-semibold text-muted">{label}</p>
+        <p className="mt-0.5 text-[clamp(0.95rem,0.4vw+0.8rem,1.125rem)] font-semibold leading-tight text-navy">{value}</p>
       </div>
     </div>
   )

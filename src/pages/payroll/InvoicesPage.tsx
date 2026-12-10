@@ -53,8 +53,6 @@ function inRange(date: Date, start: Date, end: Date) {
   return date >= start && date < end
 }
 
-const PLOT_HEIGHT = 200
-const PLOT_HEAD = 32
 const CHART_POINTS = 10
 
 type ChartBucket = {
@@ -183,17 +181,14 @@ function InvoiceChart({
   const hovered = hover == null ? null : chart[hover]
 
   return (
-    <div className="min-w-0 w-full">
-      <div className="flex gap-3">
-        <div
-          className="flex w-12 shrink-0 flex-col justify-between text-right text-[11px] font-medium text-[#8a93a3]"
-          style={{ height: PLOT_HEIGHT, marginTop: PLOT_HEAD }}
-        >
+    <div className="invoice-chart min-w-0 w-full">
+      <div className="flex gap-2 sm:gap-3">
+        <div className="invoice-chart-axis flex w-10 shrink-0 flex-col justify-between text-right text-[10px] font-medium text-[#8a93a3] sm:w-12 sm:text-[11px]">
           <span>{compactMoney(maxAmount)}</span>
           <span>{compactMoney(maxAmount / 2)}</span>
           <span>£0</span>
         </div>
-        <div className="relative min-w-0 flex-1 overflow-visible" style={{ height: PLOT_HEIGHT + PLOT_HEAD }}>
+        <div className="invoice-chart-plot relative min-w-0 flex-1">
           {hovered && hover != null ? (
             <div
               className="pointer-events-none absolute z-30 rounded-[12px] bg-navy px-3 py-2 text-center shadow-lg"
@@ -208,31 +203,23 @@ function InvoiceChart({
               <p className="mt-0.5 text-[11px] text-white/70">{hovered.detail}</p>
             </div>
           ) : null}
-          <div
-            className="pointer-events-none absolute inset-x-0"
-            style={{ top: PLOT_HEAD, height: PLOT_HEIGHT }}
-          >
+          <div className="pointer-events-none absolute inset-x-0 top-8 bottom-0">
             <div className="absolute inset-x-0 top-0 border-t border-[#edf0f4]" />
             <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-[#edf0f4]" />
             <div className="absolute inset-x-0 bottom-0 h-px bg-[#dfe5ee]" />
           </div>
           <div
-            className="absolute inset-x-0 bottom-0 grid items-end"
-            style={{
-              height: PLOT_HEIGHT,
-              gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))`,
-            }}
+            className="absolute inset-x-0 top-8 bottom-0 grid items-end"
+            style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
           >
             {chart.map((bucket, index) => {
               const hasValue = bucket.amount > 0
-              const height = hasValue
-                ? Math.max(10, Math.round((bucket.amount / scale) * (PLOT_HEIGHT - 8)))
-                : 6
+              const height = hasValue ? `${Math.max(8, (bucket.amount / scale) * 100)}%` : 6
               const active = hover === index
               return (
                 <div
                   key={bucket.key}
-                  className="relative flex h-full cursor-pointer items-end justify-center px-1"
+                  className="relative flex h-full cursor-pointer items-end justify-center px-0.5 sm:px-1"
                   onMouseEnter={() => setHover(index)}
                   onMouseLeave={() => setHover(null)}
                   onFocus={() => setHover(index)}
@@ -240,7 +227,7 @@ function InvoiceChart({
                   tabIndex={0}
                 >
                   <div
-                    className="relative z-10 w-[70%] max-w-[72px]"
+                    className="relative z-10 w-[72%] max-w-[72px]"
                     style={{
                       height,
                       borderRadius: hasValue ? '12px 12px 4px 4px' : 4,

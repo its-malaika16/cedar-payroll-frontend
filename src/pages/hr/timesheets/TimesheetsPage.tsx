@@ -357,7 +357,7 @@ export function TimesheetsPage() {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-8">
+    <div className="pb-8">
       <PageHeader
         title="Timesheets"
         subtitle="Review employees on the selected pay schedule. The week or month matches that schedule’s dates."
@@ -373,7 +373,7 @@ export function TimesheetsPage() {
         </div>
       ) : null}
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="app-stat-grid mb-5">
         <StatCard icon={<Clock3 size={18} />} label="Pending reviews" value={`${counts.pending_review} Employees`} />
         <StatCard icon={<Pencil size={18} />} label="Change requests" value={`${counts.changes_requested} Employees`} />
         <StatCard icon={<Check size={18} />} label="Approved" value={`${counts.approved} Employees`} />
@@ -381,7 +381,7 @@ export function TimesheetsPage() {
         <StatCard icon={<User size={18} />} label="Total Employees" value={`${counts.total} Employees`} />
       </div>
 
-      <div className="mb-3 flex flex-wrap items-center gap-3">
+      <div className="mb-4 flex flex-col gap-3">
         <PayslipPeriodSwitcher
           schedules={scheduleList}
           scheduleId={selectedScheduleId}
@@ -398,7 +398,7 @@ export function TimesheetsPage() {
           }}
           disabled={scheduleList.length === 0}
         />
-        <div className="ml-auto flex flex-wrap items-center gap-3">
+        <div className="flex w-full flex-wrap items-center gap-2">
           <Button onClick={() => void runAction('approve')} disabled={act.isPending}>
             <Check size={16} />
             Approve Selected
@@ -414,7 +414,7 @@ export function TimesheetsPage() {
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-[16px] border border-[#e4e2dd] bg-white">
+      <div className="rounded-[16px] border border-[#e4e2dd] bg-white">
         {overview.isLoading ? (
           <Loading />
         ) : rows.length === 0 ? (
@@ -423,103 +423,95 @@ export function TimesheetsPage() {
             body="Employees with scheduled shifts will appear here for review and approval."
           />
         ) : (
-          <table className="w-full min-w-[880px] table-fixed text-left text-sm">
-            <colgroup>
-              <col className="w-12" />
-              <col />
-              <col className="w-[108px]" />
-              <col className="w-[100px]" />
-              <col className="w-[100px]" />
-              <col className="w-[108px]" />
-              <col className="w-[168px]" />
-              <col className="w-[156px]" />
-            </colgroup>
-            <thead className="border-b border-[#eceae6] bg-[#f7f6f3] text-xs font-semibold uppercase tracking-[0.08em] text-muted">
-              <tr>
-                <th className="px-4 py-3">
-                  <input
-                    type="checkbox"
-                    className="mt-0.5 size-4 align-middle accent-navy"
-                    checked={rows.length > 0 && selected.length === rows.length}
-                    onChange={(event) => toggleAll(event.target.checked)}
-                    aria-label="Select all timesheets"
-                  />
-                </th>
-                <th className="px-4 py-3">Employee</th>
-                <th className="px-4 py-3">Scheduled</th>
-                <th className="px-4 py-3">Breaks</th>
-                <th className="px-4 py-3">Worked</th>
-                <th className="px-4 py-3">Overtime</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#eee]">
-              {rows.map((row) => {
-                const status = row.status as TimesheetStatus
-                return (
-                  <tr key={row.employee.id} className="hover:bg-cream/60">
-                    <td className="px-4 py-3 align-middle">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+              <thead className="border-b border-[#eceae6] bg-[#f7f6f3] text-[10px] font-semibold uppercase tracking-[0.06em] text-muted">
+                <tr>
+                  <th className="w-[26%] px-4 py-3 font-semibold">
+                    <label className="flex items-center gap-3">
                       <input
                         type="checkbox"
-                        className="size-4 align-middle accent-navy"
-                        checked={selected.includes(row.employee.id)}
-                        onChange={(event) => toggleOne(row.employee.id, event.target.checked)}
-                        aria-label={`Select ${personName(row)}`}
+                        className="size-4 shrink-0 accent-navy"
+                        checked={rows.length > 0 && selected.length === rows.length}
+                        onChange={(event) => toggleAll(event.target.checked)}
+                        aria-label="Select all timesheets"
                       />
-                    </td>
-                    <td className="px-4 py-3 align-middle">
-                      <span className="flex items-center gap-2.5 font-medium text-navy">
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#eef2f6] text-navy/70">
-                          <User size={14} />
-                        </span>
-                        <span className="truncate">{personName(row)}</span>
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 align-middle whitespace-nowrap text-navy/80">
-                      {formatHours(row.scheduled_hours)}
-                    </td>
-                    <td className="px-4 py-3 align-middle whitespace-nowrap text-navy/80">
-                      {formatHours(row.break_minutes / 60)}
-                    </td>
-                    <td className="px-4 py-3 align-middle whitespace-nowrap text-navy/80">
-                      {formatHours(row.worked_hours)}
-                    </td>
-                    <td className="px-4 py-3 align-middle whitespace-nowrap text-navy/80">
-                      {formatHours(row.overtime_hours)}
-                    </td>
-                    <td className="px-4 py-3 align-middle">
-                      <TimesheetStatusBadge status={status} />
-                    </td>
-                    <td className="px-4 py-3 align-middle text-right">
-                      <RowActions
-                        row={row}
-                        from={period.from}
-                        to={period.to}
-                        scheduleId={selectedScheduleId}
-                        periodKey={period.periodKey}
-                        open={menuFor === row.employee.id}
-                        onToggle={() => setMenuFor(menuFor === row.employee.id ? null : row.employee.id)}
-                        onClose={() => setMenuFor(null)}
-                        onApprove={() => {
-                          setMenuFor(null)
-                          void runAction('approve', row)
-                        }}
-                        onSend={() => {
-                          setMenuFor(null)
-                          void runAction('send_to_payroll', row)
-                        }}
-                        onReopen={() => {
-                          setMenuFor(null)
-                          act.mutate({ action: 'reopen', rows: [row] })
-                        }}
-                      />
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+                      <span>{selected.length ? `${selected.length} selected` : 'Employee'}</span>
+                    </label>
+                  </th>
+                  <th className="w-[12%] px-3 py-3 font-semibold">Scheduled</th>
+                  <th className="w-[12%] px-3 py-3 font-semibold">Breaks</th>
+                  <th className="w-[12%] px-3 py-3 font-semibold">Worked</th>
+                  <th className="w-[12%] px-3 py-3 font-semibold">Overtime</th>
+                  <th className="px-4 py-3 text-right font-semibold">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#eee]">
+                {rows.map((row) => {
+                  const status = row.status as TimesheetStatus
+                  const hours = [
+                    formatHours(row.scheduled_hours),
+                    formatHours(row.break_minutes / 60),
+                    formatHours(row.worked_hours),
+                    formatHours(row.overtime_hours),
+                  ]
+                  return (
+                    <tr key={row.employee.id} className="hover:bg-cream/60">
+                      <td className="px-4 py-3">
+                        <label className="flex min-w-0 items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            className="size-4 shrink-0 accent-navy"
+                            checked={selected.includes(row.employee.id)}
+                            onChange={(event) => toggleOne(row.employee.id, event.target.checked)}
+                            aria-label={`Select ${personName(row)}`}
+                          />
+                          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#eef2f6] text-navy/70">
+                            <User size={14} />
+                          </span>
+                          <span className="truncate font-medium text-navy">{personName(row)}</span>
+                        </label>
+                      </td>
+                      {hours.map((value, index) => (
+                        <td key={index} className="px-3 py-3 font-semibold text-navy">
+                          {value}
+                        </td>
+                      ))}
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          <TimesheetStatusBadge status={status} />
+                          <RowActions
+                            row={row}
+                            from={period.from}
+                            to={period.to}
+                            scheduleId={selectedScheduleId}
+                            periodKey={period.periodKey}
+                            open={menuFor === row.employee.id}
+                            onToggle={() =>
+                              setMenuFor(menuFor === row.employee.id ? null : row.employee.id)
+                            }
+                            onClose={() => setMenuFor(null)}
+                            onApprove={() => {
+                              setMenuFor(null)
+                              void runAction('approve', row)
+                            }}
+                            onSend={() => {
+                              setMenuFor(null)
+                              void runAction('send_to_payroll', row)
+                            }}
+                            onReopen={() => {
+                              setMenuFor(null)
+                              act.mutate({ action: 'reopen', rows: [row] })
+                            }}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </div>

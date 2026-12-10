@@ -59,7 +59,9 @@ function weekdayHeaders(days: Date[]) {
 }
 
 function gridColumns(count: number) {
-  return { gridTemplateColumns: `188px repeat(${Math.max(count, 1)}, minmax(0, 1fr))` }
+  return {
+    gridTemplateColumns: `minmax(8.75rem, 13.5rem) repeat(${Math.max(count, 1)}, minmax(4.6rem, 1fr))`,
+  }
 }
 
 function openShiftsOn(shifts: RotaShift[], key: string) {
@@ -162,7 +164,7 @@ function MonthPersonBlock({
             <User size={14} />
           </span>
         ) : null}
-        <span className="truncate">{label}</span>
+        <span className="min-w-0 leading-tight">{label}</span>
       </div>
       <div>
         {weeks.map((week) => (
@@ -212,7 +214,7 @@ export function RotaMonthGrid({
   const columns = headerDays.length || 7
   const dayInRange = inRange ?? ((day: Date) => day.getMonth() === month && day.getFullYear() === year)
   return (
-    <div className="min-w-[1100px]">
+    <div className="min-w-0">
       <div
         className="sticky top-0 z-20 grid border-b border-[#eceae6] bg-[#f7f6f3] text-xs font-semibold text-navy"
         style={gridColumns(columns)}
@@ -280,14 +282,14 @@ export function RotaWeekGrid({
   const columns = gridColumns(days.length)
 
   return (
-    <div className="min-w-[980px]">
+    <div className="min-w-0">
       <div
         className="sticky top-0 z-20 grid border-b border-[#eceae6] bg-[#f7f6f3] text-xs font-semibold text-navy"
         style={columns}
       >
         <div className="sticky left-0 top-0 z-30 bg-[#f7f6f3] px-4 py-3">Employee</div>
         {days.map((day) => (
-          <div key={dateKey(day)} className="border-l border-[#eceae6] px-2 py-3 text-center">
+          <div key={dateKey(day)} className="border-l border-[#eceae6] px-1 py-3 text-center text-[11px] leading-tight sm:px-2 sm:text-xs">
             {compact ? (
               <span className="text-[11px] uppercase tracking-wide text-muted">
                 {day.toLocaleDateString('en-GB', { weekday: 'short' })}
@@ -329,11 +331,11 @@ export function RotaWeekGrid({
             className="grid border-b border-[#eceae6] last:border-b-0"
             style={columns}
           >
-            <div className="sticky left-0 z-10 flex items-center gap-2 bg-white px-4 py-3 text-sm font-medium text-navy">
-              <span className="flex size-7 items-center justify-center rounded-full bg-[#eef2f6] text-navy/70">
+            <div className="sticky left-0 z-10 flex min-w-0 items-center gap-2 bg-white px-3 py-3 text-sm font-medium text-navy sm:px-4">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#eef2f6] text-navy/70">
                 <User size={14} />
               </span>
-              <span className="truncate">{fullName(employee.first_name, employee.last_name)}</span>
+              <span className="min-w-0 leading-tight">{fullName(employee.first_name, employee.last_name)}</span>
             </div>
             {days.map((day) => {
               const key = dateKey(day)

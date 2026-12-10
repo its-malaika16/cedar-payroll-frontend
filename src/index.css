@@ -37,19 +37,149 @@ body,
   overflow-x: clip;
 }
 
+html {
+  font-size: clamp(14px, 0.42vw + 12px, 17px);
+}
+
 .app-main {
   min-width: 0;
 }
 
+.app-sidebar {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.app-sidebar-logo {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: clamp(8px, 1.4vh, 18px) clamp(14px, 1.4vw, 26px) clamp(6px, 1vh, 16px);
+}
+
+.app-sidebar-logo span {
+  display: block;
+  height: clamp(28px, 5vh, 43px);
+  width: clamp(92px, 12vw, 126px);
+  overflow: hidden;
+}
+
+.app-sidebar-nav,
+.app-sidebar-foot-links {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: clamp(0px, 0.35vh, 4px);
+  overflow: hidden;
+  padding-inline: 6px;
+}
+
+.app-sidebar-nav {
+  flex: 1 1 auto;
+}
+
+.app-sidebar-foot {
+  display: flex;
+  min-height: 0;
+  flex: 0 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: clamp(4px, 0.8vh, 12px);
+}
+
+.app-sidebar-foot-links {
+  flex: 0 1 auto;
+  margin-bottom: clamp(2px, 0.6vh, 8px);
+}
+
+.app-sidebar-link {
+  position: relative;
+  display: flex;
+  height: clamp(22px, 5.2vh, 47px);
+  min-height: 22px;
+  max-height: 47px;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: clamp(6px, 0.7vw, 12px);
+  overflow: hidden;
+  border-radius: 9px;
+  padding-inline: clamp(8px, 0.8vw, 12px);
+  color: #fff;
+  font-size: clamp(11px, 2.2vh, 14px);
+  font-weight: 600;
+  line-height: 1.1;
+  transition: background-color 150ms ease;
+}
+
+.app-sidebar-link img,
+.app-sidebar-link svg {
+  width: clamp(16px, 2.6vh, 22px);
+  height: clamp(16px, 2.6vh, 22px);
+  flex-shrink: 0;
+}
+
+.app-sidebar-user {
+  display: flex;
+  height: clamp(42px, 6.4vh, 60px);
+  width: 100%;
+  min-height: 0;
+  align-items: center;
+  gap: 8px;
+  border-radius: 15px;
+  padding-inline: 8px;
+  text-align: left;
+}
+
+.app-sidebar-avatar {
+  display: flex;
+  width: clamp(30px, 4.2vh, 46px);
+  height: clamp(30px, 4.2vh, 46px);
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #9b9a9a;
+  font-size: clamp(12px, 1.5vh, 16px);
+  font-weight: 600;
+  color: #fff;
+}
+
 .app-main h1 {
+  font-size: clamp(1.35rem, 1.1vw + 0.95rem, 2rem);
+  line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 639px) {
-  .app-main h1 {
-    font-size: 1.625rem !important;
-    line-height: 1.2 !important;
-  }
+.app-page-subtitle {
+  font-size: clamp(0.8rem, 0.3vw + 0.72rem, 0.95rem);
+  line-height: 1.45;
+}
+
+.app-stat-grid {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+.invoice-chart-plot {
+  height: clamp(124px, calc(100dvh - 490px), 260px);
+}
+
+.invoice-chart-axis {
+  height: calc(clamp(124px, calc(100dvh - 490px), 260px) - 32px);
+  margin-top: 32px;
+}
+
+.app-main [class*="text-[32px]"],
+.app-main [class*="text-[30px]"],
+.app-main [class*="text-[28px]"] {
+  font-size: clamp(1.35rem, 1.1vw + 0.95rem, 2rem) !important;
+  line-height: 1.15 !important;
 }
 
 .app-main img,
