@@ -208,6 +208,10 @@ export function CreateScheduleModal({
         pay_frequency: frequency,
         first_period_start_date: dateKey(first.start),
         first_pay_date: dateKey(first.payDate),
+        period_end_rule: periodEndKey,
+        pay_date_rule: rule.key,
+        pay_date_count: rule.count,
+        pay_date_weekday: rule.weekday,
       })
     },
     onSuccess: (result) => {

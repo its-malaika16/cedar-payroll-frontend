@@ -225,8 +225,12 @@ export function payrollSummaryFieldValue(
       return moneyOrDash(record.employee_pensionable_additions)
     case 'ad_ee_before_pen':
       return moneyOrDash(record.employee_before_pension_deductions)
+    case 'ad_ee_pen':
+      return moneyOrDash(record.employee_pension)
     case 'ad_er_pen_add':
       return moneyOrDash(record.employer_pensionable_additions)
+    case 'ad_er_pen':
+      return moneyOrDash(record.employer_pension)
     case 'tot_net':
       return moneyOrDash(record.net_pay)
     case 'tot_non_tax_nic_add':

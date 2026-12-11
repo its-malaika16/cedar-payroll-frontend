@@ -334,6 +334,10 @@ export type PayrollSchedule = {
   pay_frequency: string
   first_period_start_date: string
   first_pay_date: string
+  period_end_rule?: string | null
+  pay_date_rule?: string | null
+  pay_date_count?: number | null
+  pay_date_weekday?: number | null
   is_active: boolean
 }
 

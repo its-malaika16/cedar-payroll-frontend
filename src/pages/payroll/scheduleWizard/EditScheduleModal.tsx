@@ -36,6 +36,16 @@ function isoDate(value?: string | null) {
 }
 
 function ruleFromSchedule(schedule: PayrollSchedule): PayDateRule {
+  const stored = schedule.pay_date_rule?.trim()
+  if (stored) {
+    const count = Number(schedule.pay_date_count)
+    const weekday = Number(schedule.pay_date_weekday)
+    return {
+      key: stored,
+      count: Number.isFinite(count) && count > 0 ? count : 1,
+      weekday: Number.isFinite(weekday) ? weekday : 5,
+    }
+  }
   const preview = periodsFromSavedSchedule(schedule)
   const first = preview.periods[0]
   if (!first) return { key: 'period_end', count: 1, weekday: 5 }
@@ -91,7 +101,8 @@ export function EditScheduleModal({
     setError(null)
   }, [selected])
 
-  const periodEndKey = firstEnd ? inferPeriodEndRule(firstEnd) : 'last_day'
+  const periodEndKey =
+    selected?.period_end_rule?.trim() || (firstEnd ? inferPeriodEndRule(firstEnd) : 'last_day')
   const periodEndLabel =
     periodEndRuleGroups()
       .flatMap((group) => group.options)
@@ -132,6 +143,10 @@ export function EditScheduleModal({
       return payrollApi.updateSchedule(companyId, idOf(selected), {
         schedule_name: scheduleName,
         first_pay_date: dateKey(applyPayDateRule(firstEnd, rule)),
+        period_end_rule: periodEndKey,
+        pay_date_rule: rule.key,
+        pay_date_count: rule.count,
+        pay_date_weekday: rule.weekday,
       })
     },
     onSuccess: () => onSaved(),

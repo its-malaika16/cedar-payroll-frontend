@@ -170,6 +170,19 @@ function emptyMonthlyPay(label?: string): ExtraPay {
   return { id: `monthly-${Date.now()}`, kind: 'monthly', label, qty: '', rate: '', amount: '' }
 }
 
+function emptyDailyPay(rate = ''): ExtraPay {
+  return { id: `daily-${Date.now()}`, kind: 'daily', qty: '', rate, amount: '' }
+}
+
+type TypicalPayBasis = 'ANNUAL' | 'DAILY' | 'HOURLY'
+
+function typicalPayBasis(value: unknown): TypicalPayBasis {
+  const key = String(value ?? '').toUpperCase()
+  if (key.includes('HOUR')) return 'HOURLY'
+  if (key.includes('DAIL')) return 'DAILY'
+  return 'ANNUAL'
+}
+
 function periodsForPayLabel(label: string, frequency?: string | null) {
   const text = label.trim().toLowerCase()
   if (text.startsWith('week')) return 52
@@ -199,8 +212,8 @@ const mappedAdditionFields = new Set(
   ADDITION_ITEMS.filter((item) => item.field).map((item) => item.label),
 )
 
-function extraPayFromRecord(record: PayrollRecord, hasHours: boolean): ExtraPay[] {
-  const lines = (record.pay_lines ?? []).filter(
+function storedPayLines(record: PayrollRecord) {
+  return (record.pay_lines ?? []).filter(
     (line): line is PayrollPayLine & { kind: ExtraPay['kind'] } =>
       (line.kind === 'daily' || line.kind === 'monthly' || line.kind === 'benefit') &&
       !(
@@ -208,15 +221,51 @@ function extraPayFromRecord(record: PayrollRecord, hasHours: boolean): ExtraPay[
         /sick|ssp|maternity|smp|paternity|spp|parental|parenting|shpp/i.test(String(line.label ?? ''))
       ),
   )
-  if (lines.length === 0) return hasHours ? [] : [emptyMonthlyPay()]
-  return lines.map((line) => ({
+}
+
+function mapStoredPayLine(line: PayrollPayLine & { kind: ExtraPay['kind'] }): ExtraPay {
+  return {
     id: line.id,
     kind: line.kind,
     label: line.label,
     qty: line.qty && Number(line.qty) ? String(line.qty) : '',
     rate: line.rate && Number(line.rate) ? Number(line.rate).toFixed(2) : '',
     amount: Number(line.amount ?? 0) ? Number(line.amount).toFixed(2) : '',
-  }))
+  }
+}
+
+/** Blank monthly row the old default inserted before a pay basis was chosen. */
+function untouchedMonthlyLine(lines: Array<PayrollPayLine & { kind: ExtraPay['kind'] }>) {
+  return (
+    lines.length === 1 &&
+    lines[0].kind === 'monthly' &&
+    !Number(lines[0].amount) &&
+    !Number(lines[0].qty) &&
+    !Number(lines[0].rate)
+  )
+}
+
+function openingPayLines(
+  record: PayrollRecord,
+  basis: TypicalPayBasis,
+  companyReady: boolean,
+  periodLabel: string,
+  dailyRate: string,
+): { showHourly: boolean; lines: ExtraPay[] } | null {
+  const hasHours = Number(record.total_hours ?? 0) > 0
+  const stored = storedPayLines(record)
+  const needsDefault =
+    !hasHours && (stored.length === 0 || (untouchedMonthlyLine(stored) && basis !== 'ANNUAL'))
+  if (needsDefault && !companyReady) return null
+  if (needsDefault && basis === 'HOURLY') return { showHourly: true, lines: [] }
+  if (needsDefault && basis === 'DAILY') return { showHourly: false, lines: [emptyDailyPay(dailyRate)] }
+  if (needsDefault) return { showHourly: false, lines: [emptyMonthlyPay(periodLabel)] }
+  return {
+    showHourly: hasHours,
+    lines: stored
+      .map(mapStoredPayLine)
+      .filter((line) => !hasHours || line.kind !== 'monthly' || Number(line.amount) > 0),
+  }
 }
 
 function additionLinesFromRecord(record: PayrollRecord) {
@@ -356,7 +405,7 @@ export function PayrollRecordPage() {
   const [employerNotes, setEmployerNotes] = useState('')
   const [showEmployeeNotes, setShowEmployeeNotes] = useState(false)
   const [showEmployerNotes, setShowEmployerNotes] = useState(false)
-  const [extraPay, setExtraPay] = useState<ExtraPay[]>(() => [emptyMonthlyPay()])
+  const [extraPay, setExtraPay] = useState<ExtraPay[]>([])
   const [visibleAdditions, setVisibleAdditions] = useState<string[]>([])
   const [additionAmounts, setAdditionAmounts] = useState<Record<string, string>>({})
   const [visibleDeductions, setVisibleDeductions] = useState<string[]>([])
@@ -443,7 +492,7 @@ export function PayrollRecordPage() {
   const companyName = companies.find((company) => company.id === companyId)?.name ?? 'Company Name'
 
   useEffect(() => {
-    setExtraPay([emptyMonthlyPay()])
+    setExtraPay([])
     hourlyAddedRef.current = false
     setShowHourlyPay(false)
     setVisibleDeductions([])
@@ -477,15 +526,26 @@ export function PayrollRecordPage() {
         ? str(record.wage_per_hour)
         : hourlyFromEmployee ?? '',
     )
-    if (hasHours) {
+    const basis = typicalPayBasis(
+      (companyQuery.data?.data as Company | undefined)?.employer_defaults?.typical_pay_basis,
+    )
+    const opened = openingPayLines(
+      record,
+      basis,
+      companyQuery.isFetched,
+      periodPayLabel(run?.pay_frequency),
+      firstPositiveRate(
+        asRecord(employee?.employment_details).daily_rate,
+        asRecord(employee?.employment_details).extra_daily_rates,
+      ) ?? '',
+    )
+    if (opened?.showHourly) {
       hourlyAddedRef.current = false
       setShowHourlyPay(true)
-      setExtraPay((current) =>
-        current.filter((line) => line.kind !== 'monthly' || Number(line.amount) > 0),
-      )
-    } else {
-      setShowHourlyPay(hourlyAddedRef.current)
+    } else if (!hourlyAddedRef.current) {
+      setShowHourlyPay(false)
     }
+    if (opened) setExtraPay(opened.lines)
     setEmployeeNotes(record.employee_notes ?? '')
     setEmployerNotes(record.employer_notes ?? '')
     setShowEmployeeNotes(Boolean(record.employee_notes))
@@ -511,7 +571,6 @@ export function PayrollRecordPage() {
           .map((line) => [line.label!, moneyInput(line.amount)]),
       ),
     })
-    setExtraPay(extraPayFromRecord(record, hasHours))
     const hourlyRate = Number(record.wage_per_hour ?? 0)
     setCustomAdditions(
       unmappedStored.map((line) => {
@@ -566,8 +625,8 @@ export function PayrollRecordPage() {
     setDeductionAmounts(
       Object.fromEntries(builtInStoredDeductions.map((line) => [line.label, moneyInput(line.amount)])),
     )
-    if (!locked) queueCalculate()
-  }, [recordQuery.dataUpdatedAt])
+    if (!locked && opened) queueCalculate()
+  }, [recordQuery.dataUpdatedAt, companyQuery.isFetched, employeeQuery.isSuccess])
 
   const latestRef = useRef({
     extraPay,
@@ -693,6 +752,23 @@ export function PayrollRecordPage() {
     employment.extra_hourly_rates,
   )
   const savedDailyRate = firstPositiveRate(employment.daily_rate, employment.extra_daily_rates)
+  useEffect(() => {
+    if (savedHourlyRate) {
+      setRate((current) => (current.trim() ? current : savedHourlyRate))
+    }
+    if (!savedDailyRate) return
+    setExtraPay((current) => {
+      let changed = false
+      const next = current.map((line) => {
+        if (line.kind !== 'daily' || line.rate) return line
+        changed = true
+        return { ...line, rate: savedDailyRate }
+      })
+      if (!changed) return current
+      latestRef.current = { ...latestRef.current, extraPay: next }
+      return next
+    })
+  }, [savedHourlyRate, savedDailyRate, recordId])
   const rateOptions = useMemo(
     () =>
       uniqueRates(
@@ -1000,10 +1076,19 @@ export function PayrollRecordPage() {
     try {
       const leave = Number(form.leaveAmount)
       const hoursWorked = form.hours === '' ? undefined : decimalHours(form.hours)
+      const basis = typicalPayBasis(
+        (companyQuery.data?.data as Company | undefined)?.employer_defaults?.typical_pay_basis,
+      )
+      const hasPeriodAmount = form.extraPay.some(
+        (line) => line.kind === 'monthly' && Number(line.amount) > 0,
+      )
       const result = await payrollApi.updateRecord(companyId, runId, recordId, {
         total_hours: hoursWorked,
         wage_per_hour: form.rate === '' ? undefined : Number(form.rate),
-        ...(hoursWorked && hoursWorked > 0 ? { pay_basis: 'HOURLY' } : {}),
+        ...((hoursWorked && hoursWorked > 0) ||
+        ((basis === 'HOURLY' || basis === 'DAILY') && !hasPeriodAmount)
+          ? { pay_basis: 'HOURLY' }
+          : {}),
         pay_lines: payLinesPayload(
           form.extraPay,
           form.customAdditions,
@@ -1045,9 +1130,9 @@ export function PayrollRecordPage() {
   }
 
   useEffect(() => {
-    if (locked || !record || !employeeQuery.isSuccess) return
+    if (locked || !record || !employeeQuery.isSuccess || !companyQuery.isFetched) return
     queueCalculate()
-  }, [employeeQuery.dataUpdatedAt, recordId])
+  }, [employeeQuery.dataUpdatedAt, recordId, companyQuery.isFetched])
 
   async function saveInputs(
     next?: { hours?: string; rate?: string; employeeNotes?: string; employerNotes?: string },
@@ -1057,11 +1142,20 @@ export function PayrollRecordPage() {
     if (next?.rate !== undefined) setRate(next.rate)
     const hoursWorked =
       (next?.hours ?? hours) === '' ? undefined : decimalHours(next?.hours ?? hours)
+    const basis = typicalPayBasis(
+      (companyQuery.data?.data as Company | undefined)?.employer_defaults?.typical_pay_basis,
+    )
+    const hasPeriodAmount = latestRef.current.extraPay.some(
+      (line) => line.kind === 'monthly' && Number(line.amount) > 0,
+    )
     await patchRecord(
       {
         total_hours: hoursWorked,
         wage_per_hour: (next?.rate ?? rate) === '' ? undefined : Number(next?.rate ?? rate),
-        ...(hoursWorked && hoursWorked > 0 ? { pay_basis: 'HOURLY' } : {}),
+        ...((hoursWorked && hoursWorked > 0) ||
+        ((basis === 'HOURLY' || basis === 'DAILY') && !hasPeriodAmount)
+          ? { pay_basis: 'HOURLY' }
+          : {}),
         employee_notes: (next?.employeeNotes ?? employeeNotes) || undefined,
         employer_notes: (next?.employerNotes ?? employerNotes) || undefined,
         recalculate: true,
@@ -1740,10 +1834,7 @@ export function PayrollRecordPage() {
     run?.period_end_date ?? run?.period_start_date ?? record?.pay_date,
     run?.pay_frequency,
   )
-  const displayedPay =
-    payTotal || Number(record.basic_pay ?? 0)
-      ? (payTotal || Number(record.basic_pay ?? 0)).toFixed(2)
-      : ''
+  const displayedPay = payTotal > 0 ? payTotal.toFixed(2) : ''
   const backTo = payslipReturnPath(
     (location.state as { from?: unknown } | null)?.from,
     payrollListPathFromRun(run),
@@ -1940,12 +2031,26 @@ export function PayrollRecordPage() {
                           hourlyAddedRef.current = false
                           setShowHourlyPay(false)
                           setHours('')
-                          setExtraPay((current) =>
-                            current.some((line) => line.kind === 'monthly')
-                              ? current
-                              : [emptyMonthlyPay(), ...current],
+                          const basis = typicalPayBasis(
+                            (companyQuery.data?.data as Company | undefined)?.employer_defaults
+                              ?.typical_pay_basis,
                           )
-                          void patchRecord({ total_hours: 0 })
+                          setExtraPay((current) => {
+                            if (basis === 'DAILY' && !current.some((line) => line.kind === 'daily')) {
+                              return [emptyDailyPay(savedDailyRate ?? ''), ...current]
+                            }
+                            if (
+                              basis === 'ANNUAL' &&
+                              !current.some((line) => line.kind === 'monthly')
+                            ) {
+                              return [emptyMonthlyPay(periodPayLabel(run?.pay_frequency)), ...current]
+                            }
+                            return current
+                          })
+                          void patchRecord({
+                            total_hours: 0,
+                            ...(basis === 'HOURLY' || basis === 'DAILY' ? { pay_basis: 'HOURLY' } : {}),
+                          })
                         }
                   }
                   onQtyChange={(value) => {

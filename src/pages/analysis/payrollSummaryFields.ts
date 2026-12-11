@@ -131,7 +131,9 @@ export const PAYROLL_SUMMARY_FIELDS: PayrollField[] = [
   { id: 'ad_aeo_ex_admin', label: 'Total Attachment Order deductions (excluding admin charge)', category: 'additions_deductions' },
   { id: 'ad_ee_pen_add', label: 'Employee pensionable additions', category: 'additions_deductions' },
   { id: 'ad_ee_before_pen', label: 'Employee before pension deductions', category: 'additions_deductions' },
+  { id: 'ad_ee_pen', label: 'Employee pension', category: 'additions_deductions' },
   { id: 'ad_er_pen_add', label: 'Employer pensionable additions', category: 'additions_deductions' },
+  { id: 'ad_er_pen', label: 'Employer pension', category: 'additions_deductions' },
 
   { id: 'tot_net', label: 'Net pay', category: 'totals' },
   { id: 'tot_non_tax_nic_add', label: 'Non-taxable + non-NIC-able additions', category: 'totals' },

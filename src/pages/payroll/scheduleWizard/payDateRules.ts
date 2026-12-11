@@ -205,6 +205,18 @@ function sameDay(left: Date, right: Date) {
   return dateKey(left) === dateKey(right)
 }
 
+function monthDayPayRule(payDate: Date, payMonth: number, weekday: number): PayDateRule | null {
+  if (payMonth !== 0 && payMonth !== 1) return null
+  const last = lastDateOfMonth(payDate.getFullYear(), payDate.getMonth()).getDate()
+  const prefix = payMonth === 1 ? 'next_dom' : 'dom'
+  const day = payDate.getDate()
+  if (day === last) return { key: `${prefix}_last`, count: 1, weekday }
+  if (day === last - 1) return { key: `${prefix}_penultimate`, count: 1, weekday }
+  if (day === last - 2) return { key: `${prefix}_antepenultimate`, count: 1, weekday }
+  if (day >= 1 && day <= 28) return { key: `${prefix}_${day}`, count: 1, weekday }
+  return null
+}
+
 export function inferPayDateRule(periodEnd: Date, payDate: Date): PayDateRule {
   const weekday = payDate.getDay()
   const fallback = (): PayDateRule => {
@@ -217,6 +229,16 @@ export function inferPayDateRule(periodEnd: Date, payDate: Date): PayDateRule {
   }
 
   if (sameDay(periodEnd, payDate)) return { key: 'period_end', count: 1, weekday }
+
+  const payMonth =
+    (payDate.getFullYear() - periodEnd.getFullYear()) * 12 + (payDate.getMonth() - periodEnd.getMonth())
+  // The 5th of the following month can also be the Saturday after a Monday
+  // month end. Keep that as the 5th. A same-month weekday, such as the Friday
+  // after a Friday the 20th, is still resolved below.
+  if (payMonth === 1) {
+    const following = monthDayPayRule(payDate, 1, weekday)
+    if (following) return following
+  }
 
   for (const day of WEEKDAYS) {
     const slug = day.name.toLowerCase()
@@ -245,16 +267,9 @@ export function inferPayDateRule(periodEnd: Date, payDate: Date): PayDateRule {
     }
   }
 
-  const payMonth =
-    (payDate.getFullYear() - periodEnd.getFullYear()) * 12 + (payDate.getMonth() - periodEnd.getMonth())
-  if (payMonth === 0 || payMonth === 1) {
-    const last = lastDateOfMonth(payDate.getFullYear(), payDate.getMonth()).getDate()
-    const prefix = payMonth === 1 ? 'next_dom' : 'dom'
-    const day = payDate.getDate()
-    if (day === last) return { key: `${prefix}_last`, count: 1, weekday }
-    if (day === last - 1) return { key: `${prefix}_penultimate`, count: 1, weekday }
-    if (day === last - 2) return { key: `${prefix}_antepenultimate`, count: 1, weekday }
-    if (day >= 1 && day <= 28) return { key: `${prefix}_${day}`, count: 1, weekday }
+  if (payMonth === 0) {
+    const sameMonth = monthDayPayRule(payDate, 0, weekday)
+    if (sameMonth) return sameMonth
   }
 
   return fallback()
@@ -729,6 +744,10 @@ export function periodsFromSavedSchedule(schedule: {
   pay_frequency?: string | null
   first_period_start_date?: string | null
   first_pay_date?: string | null
+  period_end_rule?: string | null
+  pay_date_rule?: string | null
+  pay_date_count?: number | null
+  pay_date_weekday?: number | null
 }): { taxYear: number; periods: SchedulePeriod[] } {
   const frequency = asPayFrequency(schedule.pay_frequency)
   const firstStart = parseDateKey(String(schedule.first_period_start_date ?? '').slice(0, 10) || dateKey(new Date()))
@@ -736,12 +755,21 @@ export function periodsFromSavedSchedule(schedule: {
   const firstPay = schedule.first_pay_date
     ? parseDateKey(String(schedule.first_pay_date).slice(0, 10))
     : firstEnd
-  const rule = inferPayDateRule(firstEnd, firstPay)
+  const storedRule = schedule.pay_date_rule?.trim()
+  const storedCount = Number(schedule.pay_date_count)
+  const storedWeekday = Number(schedule.pay_date_weekday)
+  const rule = storedRule
+    ? {
+        key: storedRule,
+        count: Number.isFinite(storedCount) && storedCount > 0 ? storedCount : 1,
+        weekday: Number.isFinite(storedWeekday) ? storedWeekday : 5,
+      }
+    : inferPayDateRule(firstEnd, firstPay)
   return buildSchedulePreview({
     frequency,
     firstEnd,
     rule,
-    periodEndKey: inferPeriodEndRule(firstEnd),
+    periodEndKey: schedule.period_end_rule?.trim() || inferPeriodEndRule(firstEnd),
   })
 }
 
